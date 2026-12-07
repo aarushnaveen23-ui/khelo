@@ -49,7 +49,7 @@ if not exist "package.json" (
 echo Node version:
 node --version
 echo.
-echo Step 1 of 3: Removing the possibly incomplete chess.js installation...
+echo Step 1 of 2: Removing the possibly incomplete chess.js installation...
 if exist "node_modules\chess.js" rmdir /s /q "node_modules\chess.js"
 if exist "node_modules\chess.js" (
   echo ERROR: Could not remove node_modules\chess.js.
@@ -59,18 +59,18 @@ if exist "node_modules\chess.js" (
 )
 
 echo.
-echo Step 2 of 3: Checking the npm cache...
-call npm cache verify
+echo Step 2 of 2: Reinstalling and checking KHELO...
+echo Skipping the full npm cache scan. npm will check package integrity during installation.
+call npm install --no-audit --no-fund --progress=false --foreground-scripts --loglevel=info --fetch-retries=3 --fetch-timeout=180000
 if errorlevel 1 goto :failed
 
 echo.
-echo Step 3 of 3: Reinstalling and checking KHELO...
-call npm install --no-audit --no-fund --progress=false --foreground-scripts --loglevel=info --fetch-retries=4 --fetch-timeout=600000
-if errorlevel 1 goto :failed
-
+echo Checking that chess.js loads correctly...
 node --input-type=module -e "import('chess.js').then(({ Chess }) => { const game = new Chess(); if (game.moves().length !== 20) throw new Error('Unexpected opening move count.'); console.log('chess.js OK: 20 legal opening moves.'); }).catch((error) => { console.error(error); process.exitCode = 1; })"
 if errorlevel 1 goto :failed
 
+echo.
+echo Running the KHELO syntax, chess and build checks...
 call npm run verify
 if errorlevel 1 goto :failed
 
