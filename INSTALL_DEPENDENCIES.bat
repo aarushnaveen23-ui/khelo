@@ -80,6 +80,11 @@ echo.
 call npm install --no-audit --no-fund --progress=false --foreground-scripts --loglevel=info --fetch-retries=4 --fetch-timeout=600000
 if errorlevel 1 goto :failed
 
+echo.
+echo Checking that chess.js can actually be imported...
+node --input-type=module -e "import('chess.js').then(({ Chess }) => { const game = new Chess(); if (game.moves().length !== 20) throw new Error('Unexpected opening move count.'); console.log('chess.js OK: 20 legal opening moves.'); }).catch((error) => { console.error(error); process.exitCode = 1; })"
+if errorlevel 1 goto :dependency_failed
+
 if not exist "node_modules\electron\dist\electron.exe" (
   echo.
   echo WARNING: npm finished, but the Electron Windows runtime was not found.
@@ -87,10 +92,17 @@ if not exist "node_modules\electron\dist\electron.exe" (
 )
 
 echo.
-echo Dependencies installed successfully.
+echo Dependencies installed and checked successfully.
 echo Next: run SETUP_EMAIL_LOGIN.bat once, then RUN_KHELO.bat or BUILD_KHELO_EXE.bat.
 pause
 exit /b 0
+
+:dependency_failed
+echo.
+echo ERROR: npm finished, but chess.js could not be imported.
+echo Run REPAIR_KHELO_DEPENDENCIES.bat to remove the partial package and reinstall it.
+pause
+exit /b 1
 
 :failed
 echo.
