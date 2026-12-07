@@ -1,5 +1,5 @@
 @echo off
-setlocal
+setlocal EnableExtensions
 cd /d "%~dp0"
 title KHELO - Build Windows EXE
 echo.
@@ -60,11 +60,21 @@ if not errorlevel 1 (
 echo Node version:
 node --version
 echo.
-if not exist "node_modules" (
-  echo Installing dependencies...
-  call npm install
+echo Checking the chess.js installation...
+node --input-type=module -e "import('chess.js').then(({ Chess }) => { const game = new Chess(); if (game.moves().length !== 20) throw new Error('Unexpected opening move count.'); console.log('chess.js OK: 20 legal opening moves.'); }).catch((error) => { console.error(error); process.exitCode = 1; })"
+if errorlevel 1 (
+  echo.
+  echo The chess.js dependency is missing or incomplete.
+  echo Removing only the damaged chess.js folder and reinstalling project packages...
+  if exist "node_modules\chess.js" rmdir /s /q "node_modules\chess.js"
+  call npm install --no-audit --no-fund --progress=false --foreground-scripts --loglevel=info --fetch-retries=4 --fetch-timeout=600000
+  if errorlevel 1 goto :failed
+  echo.
+  echo Checking chess.js again...
+  node --input-type=module -e "import('chess.js').then(({ Chess }) => { const game = new Chess(); if (game.moves().length !== 20) throw new Error('Unexpected opening move count.'); console.log('chess.js OK: 20 legal opening moves.'); }).catch((error) => { console.error(error); process.exitCode = 1; })"
   if errorlevel 1 goto :failed
 )
+echo.
 echo Running KHELO checks...
 call npm run verify
 if errorlevel 1 goto :failed
