@@ -5,8 +5,7 @@ import { resolve } from "node:path";
 const projectRoot = fileURLToPath(new URL(".", import.meta.url));
 
 export default defineConfig({
-  root: resolve(projectRoot, "src"),
-  envDir: projectRoot,
+  root: projectRoot,
   base: "./",
   build: {
     outDir: resolve(projectRoot, "dist"),

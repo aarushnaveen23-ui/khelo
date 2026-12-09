@@ -1,8 +1,8 @@
 {
   "name": "khelo-chess-desktop",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
-  "description": "KHELO — fully offline personal chess training desktop app",
+  "description": "KHELO — fully offline desktop chess trainer with a modular built-in search brain",
   "main": "electron/main.cjs",
   "scripts": {
     "dev:web": "vite --host 127.0.0.1",
@@ -11,8 +11,9 @@
     "dist:win": "npm run build && electron-builder --win nsis --x64",
     "dist:dir": "npm run build && electron-builder --dir",
     "test": "node --test",
-    "check:syntax": "node --check electron/main.cjs && node --check electron/preload.cjs && node --check electron/local-accounts.cjs && node --check vite.config.js && node --check src/main.js && node --check src/chess-ai.js && node --check tests/local-accounts.test.cjs",
-    "verify": "npm run check:syntax && npm test && npm run build"
+    "check:syntax": "node --check electron/main.cjs && node --check electron/preload.cjs && node --check electron/local-accounts.cjs && node --check vite.config.js && node --check src/main.js && node --check src/chess-ai.js && node --check src/brain/evaluation.js && node --check src/brain/move-order.js && node --check src/brain/opening-book.js && node --check src/brain/search.js && node --check src/brain/engine.js && node --check tests/chess-ai.test.mjs && node --check tests/local-accounts.test.cjs",
+    "verify": "npm run check:syntax && npm test && npm run build",
+    "brain:info": "node --input-type=module -e \"import('./src/brain/engine.js').then(m => console.log(m.getBrainInfo()))\""
   },
   "dependencies": {
     "chess.js": "1.4.0"
