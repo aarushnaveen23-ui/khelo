@@ -1,91 +1,78 @@
-# KHELO — Chess Training Desktop
+# KHELO — Offline Chess Training Desktop
 
-KHELO is a Windows desktop chess-learning app for new players. It teaches the basics, provides a built-in chess opponent, adjusts training difficulty, and gives short tips after matches.
+KHELO is a Windows desktop chess-learning app that runs locally on your PC. It includes a built-in chess opponent, beginner lessons, adaptive practice levels, hints, move history, match reviews and separate local player accounts.
 
-## Features
+## Offline features
 
-- Email + password account using Supabase Auth (no OTP screen).
-- Local player profiles and progress, wins, draws, losses and rating.
+- Local username + password accounts. No email, Supabase, API key, cloud login, OTP or remote server.
+- Passwords are stored as salted scrypt hashes in the local account database. Plain-text passwords are not saved.
+- Separate player profiles and progress on this computer.
 - Beginner, casual and experienced starting profiles.
-- Six short starter lessons for first-time chess players.
-- Legal chess rules through chess.js: legal moves, castling, en passant, promotion, check, checkmate and draw handling.
+- Six starter lessons for first-time chess players.
+- Legal chess rules through chess.js, including castling, en passant, promotion, check, checkmate and draw handling.
 - Built-in minimax chess opponent with six training levels.
-- Adaptive training rating: the opponent becomes tougher after wins and gentler after losses.
-- Hint button, take-back, board flip, move history and short match-review tips.
-- Optional external UCI chess engine selection from the desktop app.
+- Adaptive training rating, hints, take-back, board flip, move history and match-review tips.
+- Optional UCI chess engine executable selected from your own computer.
 - Electron desktop shell with context isolation and a restricted preload bridge.
-- GitHub Actions workflow to verify the project and build a Windows installer.
+- GitHub Actions verification and Windows installer builds without cloud credentials.
+
+## Important: offline use versus first-time setup
+
+After KHELO and its dependencies are installed, account creation, sign-in, lessons, chess games, saved progress and the built-in opponent work without an internet connection.
+
+The first source setup or installer build needs Node.js and npm packages. npm downloads the required open-source build/runtime packages once. A packaged KHELO installer already contains the app runtime and chess dependency, so playing the installed app does not need npm or internet access.
 
 ## Requirements
 
-- Windows 10 or Windows 11 for the packaged installer.
-- Node.js 24 or newer for development and packaging.
-- Internet access for the first npm install to download dependencies.
+- Windows 10 or Windows 11 for the Windows installer.
+- Node.js 24 or newer only when running/building from source.
 
-## Run locally
+## Run from source
 
-Open PowerShell in the project folder and run:
+1. Extract the repository to a normal folder on your PC.
+2. Run INSTALL_KHELO.bat. It checks Node.js and installs the project packages.
+3. Run RUN_KHELO.bat to open the desktop app.
+4. Choose Create account. Use a username of 3–20 letters, numbers, underscores or hyphens and a password of 8–128 characters.
+
+Or use PowerShell in the project folder:
 
     npm install
-    npm run build
+    npm run verify
     npm start
 
-The app opens in its own Electron desktop window. It does not open as a public website.
+The app opens in its own Electron window, not as a public website. Use the installed desktop app for local account storage.
 
-## Build a Windows installer
+## Build the Windows installer
 
-Run:
+Run BUILD_KHELO_EXE.bat, or run:
 
     npm install
+    npm run verify
     npm run dist:win
 
-The Windows installer is written to the release folder. It creates Start Menu and Desktop shortcuts.
+The Windows installer is written to the release folder. It creates Start Menu and Desktop shortcuts. No Supabase secrets, environment variables or API keys are needed.
 
-Or run BUILD_KHELO_EXE.bat. Before running the checks, the builder tests whether chess.js can be imported. If the installed package is incomplete, it removes only that package folder and reinstalls the dependencies.
+## Download a GitHub Actions build
 
-## Repair a missing chess.js module
+1. Open the repository Actions tab.
+2. Choose Build KHELO for Windows.
+3. Select Run workflow and wait for the workflow to finish.
+4. Download the KHELO-Windows-Installer artifact from that run.
 
-An error such as "Cannot find module ... node_modules\chess.js\index.js" normally means the local node_modules\chess.js folder is incomplete or damaged. The project already declares chess.js version 1.4.0; do not create an index.js file manually. That package's published entry point is dist/cjs/chess.js, and the test correctly imports the package as import { Chess } from "chess.js".
+The verification workflow checks JavaScript syntax, local-account tests, chess rules and the Vite production build.
 
-Close KHELO, then double-click REPAIR_KHELO_DEPENDENCIES.bat from the project folder. It removes only the local node_modules\chess.js folder, verifies the npm cache, reinstalls packages, checks that a new chess game has 20 legal opening moves, and runs npm run verify.
+## Local data and privacy
 
-The repair does not delete your source code, saved local player profiles, or .env settings.
+- Account records are saved under Electron's local user-data folder in accounts.json. On Windows this is inside your Windows user profile's AppData area.
+- The account database contains usernames, random salts and password hashes; it does not contain plain-text passwords.
+- Chess profiles and match progress are stored locally by the desktop app.
+- Accounts and progress do not sync between computers. To move them, close KHELO and back up the app's local user-data folder. Keep that backup private.
+- Forgetting a local account password cannot be recovered by email because KHELO has no email or cloud service. Keep your password safe.
 
-## Build through GitHub Actions
+## Repair a broken chess dependency
 
-1. Open the repository's Actions tab.
-2. The KHELO verification workflow runs automatically on pushes to main and pull requests. It installs dependencies and runs the syntax checks, chess tests and Vite build.
-3. To build a Windows installer, select Build KHELO for Windows and choose Run workflow.
-4. When the installer workflow finishes, open the run and download the KHELO-Windows-Installer artifact.
-
-The installer workflow also runs when a version tag such as v1.0.0 is pushed.
+If the chess.js folder is incomplete, close KHELO and run REPAIR_KHELO_DEPENDENCIES.bat. It removes only the installed chess.js package folder, reinstalls dependencies and runs the project checks. It does not delete the source files or local account database.
 
 ## Choose your own chess engine
 
-Open Settings → Chess Engine → My own UCI chess engine → Browse in the installed desktop app and select a UCI-compatible engine executable. KHELO starts the selected process and requests a move using the UCI protocol. If no external engine is selected, the built-in practice AI is used.
-
-A chess engine is not the same thing as a conversational AI. UCI engines calculate chess moves. A chat model can be integrated separately for natural-language explanations, but an API key does not automatically turn a chat model into a legal-move chess engine.
-
-## Email + password login setup
-
-See SUPABASE_SETUP.md for the Supabase Project URL, public key, email provider, and account setup instructions.
-
-For the requested no-OTP flow, Supabase's Confirm email provider setting must be turned off. This means a new account's email address is not verified before sign-in. Keep this setting for private testing only; a public release should use an email-verification flow.
-
-The desktop app reads these values from .env at build time:
-
-    VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
-    VITE_SUPABASE_ANON_KEY=YOUR_PUBLIC_ANON_OR_PUBLISHABLE_KEY
-
-Never put a service-role key, secret key, or database password in the desktop app.
-
-## Windows helper files
-
-- INSTALL_NODEJS.bat — checks for Node.js 24+ and offers a guided installation.
-- INSTALL_KHELO.bat — first-time setup helper.
-- INSTALL_DEPENDENCIES.bat — checks Node.js 24+ and installs npm dependencies.
-- REPAIR_KHELO_DEPENDENCIES.bat — removes and reinstalls an incomplete local chess.js package, then verifies the app.
-- SETUP_EMAIL_LOGIN.bat — opens the .env configuration file.
-- RUN_KHELO.bat — launches the desktop app.
-- BUILD_KHELO_EXE.bat — runs checks and creates the Windows NSIS .exe installer in release.
-- CLEAN_KHELO_BUILD.bat — removes only generated dist and release folders.
+Open Settings → Chess Engine → My own UCI chess engine → Browse in the desktop app and select a UCI-compatible engine executable already on your computer. KHELO starts that local process and requests a move using the UCI protocol. If no external engine is selected, the built-in practice AI is used. An external engine is optional and does not require an online service.

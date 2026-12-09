@@ -2,8 +2,10 @@ const path = require("node:path");
 const fs = require("node:fs");
 const { spawn } = require("node:child_process");
 const { app, BrowserWindow, dialog, ipcMain } = require("electron");
+const { createLocalAccountStore } = require("./local-accounts.cjs");
 
 let mainWindow = null;
+let accountStore = null;
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -29,6 +31,16 @@ function createWindow() {
 }
 
 ipcMain.handle("khelo:app-version", () => app.getVersion());
+
+ipcMain.handle("khelo:account-register", (_event, payload) => {
+  if (!accountStore) throw new Error("Local account storage is not ready. Restart KHELO and try again.");
+  return accountStore.register(payload?.username, payload?.password);
+});
+
+ipcMain.handle("khelo:account-login", (_event, payload) => {
+  if (!accountStore) throw new Error("Local account storage is not ready. Restart KHELO and try again.");
+  return accountStore.signIn(payload?.username, payload?.password);
+});
 
 ipcMain.handle("khelo:choose-engine", async () => {
   const result = await dialog.showOpenDialog(mainWindow, {
@@ -116,6 +128,7 @@ ipcMain.handle("khelo:engine-bestmove", async (_event, payload) => {
 });
 
 app.whenReady().then(() => {
+  accountStore = createLocalAccountStore(path.join(app.getPath("userData"), "accounts.json"));
   app.setAppUserModelId("com.khelo.chess");
   createWindow();
   app.on("activate", () => {

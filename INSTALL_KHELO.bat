@@ -15,10 +15,8 @@ if errorlevel 1 (
 call "INSTALL_DEPENDENCIES.bat"
 if errorlevel 1 exit /b 1
 echo.
-echo Opening the email login configuration...
-call "SETUP_EMAIL_LOGIN.bat"
-echo.
-echo Setup step complete. Next run:
-echo   RUN_KHELO.bat       - open KHELO desktop app
-echo   BUILD_KHELO_EXE.bat - create the Windows installer
+echo KHELO is ready for local use.
+echo Run RUN_KHELO.bat to open the offline desktop app.
+echo Run BUILD_KHELO_EXE.bat to create a Windows installer.
+echo No email, API key or cloud account setup is needed.
 pause

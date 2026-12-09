@@ -8,7 +8,7 @@ echo  KHELO DEPENDENCY REPAIR
 echo  ----------------------
 echo.
 echo This repair removes only the local chess.js package folder.
-echo Your source files, player profiles, Supabase settings, and saved games are not deleted.
+echo Your source files and local account database are not deleted.
 echo.
 
 where node >nul 2>nul
@@ -24,7 +24,6 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-
 set "NODE_MAJOR="
 for /f %%v in ('node -p "Number(process.versions.node.split('.')[0])"') do set "NODE_MAJOR=%%v"
 if not defined NODE_MAJOR (
@@ -38,14 +37,11 @@ if %NODE_MAJOR% LSS 24 (
   pause
   exit /b 1
 )
-
 if not exist "package.json" (
-  echo ERROR: package.json is missing.
-  echo Run this file from the extracted KHELO project folder.
+  echo ERROR: package.json is missing. Run this file from the extracted KHELO project folder.
   pause
   exit /b 1
 )
-
 echo Node version:
 node --version
 echo.
@@ -57,29 +53,24 @@ if exist "node_modules\chess.js" (
   pause
   exit /b 1
 )
-
 echo.
 echo Step 2 of 2: Reinstalling and checking KHELO...
-echo Skipping the full npm cache scan. npm will check package integrity during installation.
+echo Skipping the full npm cache scan. npm checks package integrity during installation.
 call npm install --no-audit --no-fund --progress=false --foreground-scripts --loglevel=info --fetch-retries=3 --fetch-timeout=180000
 if errorlevel 1 goto :failed
-
 echo.
 echo Checking that chess.js loads correctly...
 node --input-type=module -e "import('chess.js').then(({ Chess }) => { const game = new Chess(); if (game.moves().length !== 20) throw new Error('Unexpected opening move count.'); console.log('chess.js OK: 20 legal opening moves.'); }).catch((error) => { console.error(error); process.exitCode = 1; })"
 if errorlevel 1 goto :failed
-
 echo.
-echo Running the KHELO syntax, chess and build checks...
+echo Running KHELO syntax, account, chess and build checks...
 call npm run verify
 if errorlevel 1 goto :failed
-
 echo.
 echo SUCCESS! KHELO dependencies are repaired and the project checks passed.
 echo You can now run BUILD_KHELO_EXE.bat.
 pause
 exit /b 0
-
 :failed
 echo.
 echo REPAIR FAILED. Read the first npm or Node.js error above.

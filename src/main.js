@@ -1,5 +1,4 @@
 import { Chess } from "chess.js";
-import { supabase, hasSupabaseConfig } from "./supabase-client.js";
 import { chooseMove, evaluatePosition } from "./chess-ai.js";
 import "./style.css";
 
@@ -49,16 +48,17 @@ function setAuthMessage(message, kind = "info") {
   node.textContent = message;
   node.dataset.kind = kind;
 }
-function openPlayerSpace(user) {
-  signedInUser = user;
-  const email = user?.email || "";
-  const defaultName = email.includes("@") ? email.split("@")[0].slice(0, 20) : "Player";
-  $("playerName").value = defaultName || "Player";
+
+function openPlayerSpace(account) {
+  signedInUser = account;
+  $("playerName").value = account?.username || "Player";
   let saved = null;
   try {
     const lastName = localStorage.getItem(lastPlayerKey());
     if (lastName) saved = JSON.parse(localStorage.getItem(profileKey(lastName)) || "null");
-  } catch { saved = null; }
+  } catch {
+    saved = null;
+  }
   if (saved) {
     profile = saved;
     showScreen("gameScreen");
@@ -68,88 +68,65 @@ function openPlayerSpace(user) {
     showScreen("setupScreen");
   }
 }
+
 function showSignedOutScreen() {
   signedInUser = null;
   profile = null;
   $("userChip").hidden = true;
+  $("authUsername").value = "";
   $("authPassword").value = "";
   $("authTitle").textContent = "Sign in to continue";
-  $("authSubtitle").textContent = "Enter your KHELO email address and password.";
+  $("authSubtitle").textContent = "Enter your local KHELO username and password.";
   $("signInBtn").disabled = false;
   $("createAccountBtn").disabled = false;
-  setAuthMessage("Use your KHELO account password, not your Gmail password.");
+  setAuthMessage("Your account and chess progress stay on this PC. No internet or email is needed.");
   showScreen("authScreen");
 }
 
-async function initializeEmailLogin() {
-  if (!hasSupabaseConfig || !supabase) {
-    $("authConfigNote").hidden = false;
-    $("emailLoginForm").addEventListener("submit", (event) => {
-      event.preventDefault();
-      setAuthMessage("Email login is not configured. Add your Supabase Project URL and public anon/publishable key to .env, save it, and rebuild KHELO.", "error");
-    });
+async function initializeLocalAccounts() {
+  const form = $("localLoginForm");
+  const hasDesktopAccounts =
+    typeof window.kheloDesktop?.createAccount === "function" &&
+    typeof window.kheloDesktop?.signIn === "function";
+
+  if (!hasDesktopAccounts) {
+    setAuthMessage("Local accounts are available in the installed KHELO desktop app. Start KHELO with RUN_KHELO.bat.", "error");
+    $("signInBtn").disabled = true;
+    $("createAccountBtn").disabled = true;
     return;
   }
 
   $("authConfigNote").hidden = true;
-  try {
-    const { data, error } = await supabase.auth.getSession();
-    if (error) throw error;
-    if (data.session?.user) openPlayerSpace(data.session.user);
-  } catch (error) {
-    setAuthMessage("Could not restore your sign-in session: " + error.message, "error");
-  }
-
-  supabase.auth.onAuthStateChange((event) => {
-    if (event === "SIGNED_OUT") showSignedOutScreen();
-  });
-
-  $("emailLoginForm").addEventListener("submit", async (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const email = $("authEmail").value.trim().toLowerCase();
+    const username = $("authUsername").value.trim();
     const password = $("authPassword").value;
     const action = event.submitter?.value === "signup" ? "signup" : "signin";
-    if (!email || !password) return;
+    if (!username || !password) return;
 
     $("signInBtn").disabled = true;
     $("createAccountBtn").disabled = true;
-    setAuthMessage(action === "signup" ? "Creating your KHELO account…" : "Signing in to KHELO…");
+    setAuthMessage(action === "signup" ? "Creating your offline KHELO account…" : "Checking your local KHELO account…");
 
     try {
-      if (action === "signup") {
-        const { data, error } = await supabase.auth.signUp({ email, password });
-        if (error) throw error;
-
-        if (!data.session || !data.user) {
-          setAuthMessage("Supabase is still requiring email confirmation. Open Authentication → Sign In / Providers → Email in your Supabase dashboard and turn OFF Confirm email. Then create your account again. KHELO does not use OTP.", "error");
-          return;
-        }
-
-        setAuthMessage("Your KHELO account is ready. Opening your chess space…", "success");
-        openPlayerSpace(data.user);
-      } else {
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        if (!data.user) throw new Error("Supabase did not return a signed-in user.");
-        setAuthMessage("Signed in successfully. Opening your chess space…", "success");
-        openPlayerSpace(data.user);
-      }
+      const account = action === "signup"
+        ? await window.kheloDesktop.createAccount({ username, password })
+        : await window.kheloDesktop.signIn({ username, password });
+      setAuthMessage(
+        action === "signup" ? "Your offline account is ready. Opening your chess space…" : "Signed in on this PC. Welcome back!",
+        "success"
+      );
+      openPlayerSpace(account);
     } catch (error) {
-      const detail = String(error?.message || error);
-      if (action === "signup" && /already registered|user already exists/i.test(detail)) {
-        setAuthMessage("This email already has an account from the earlier OTP test, and that account may not have a password. In Supabase Authentication → Users, remove only your old KHELO test account, then use Create account again. You can also use another email address.", "error");
-      } else if (action === "signin" && /invalid login credentials/i.test(detail)) {
-        setAuthMessage("Email or password is incorrect. If this account was created using the old OTP-only version, it has no password yet. Remove only that old test user in Supabase Authentication → Users, then create a new KHELO account.", "error");
-      } else {
-        setAuthMessage((action === "signup" ? "Could not create account: " : "Could not sign in: ") + detail, "error");
-      }
+      const detail = String(error?.message || error || "Unknown local account error.");
+      setAuthMessage((action === "signup" ? "Could not create account: " : "Could not sign in: ") + detail, "error");
     } finally {
       $("signInBtn").disabled = false;
       $("createAccountBtn").disabled = false;
+      $("authPassword").value = "";
     }
   });
 }
-
 function levelIndex(rating) {
   if (rating < 650) return 0;
   if (rating < 850) return 1;
@@ -600,11 +577,6 @@ if (window.kheloDesktop?.appVersion) {
   }).catch(() => {});
 }
 
-$("signOutBtn").addEventListener("click", async () => {
-  if (!supabase) { showSignedOutScreen(); return; }
-  const { error } = await supabase.auth.signOut();
-  if (error) toast("Sign out failed: " + error.message);
-  else showSignedOutScreen();
-});
+$("signOutBtn").addEventListener("click", showSignedOutScreen);
 
-initializeEmailLogin();
+initializeLocalAccounts();

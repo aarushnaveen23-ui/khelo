@@ -24,23 +24,23 @@
     <section class="screen active auth-screen" id="authScreen">
       <div class="auth-layout">
         <section class="auth-intro">
-          <p class="eyebrow">YOUR CHESS JOURNEY, YOUR ACCOUNT</p>
-          <h1>One email.<br><em>Your own KHELO.</em></h1>
-          <p class="lead">Create your KHELO account with an email address and password. Sign in whenever you want and get straight to your chess training.</p>
+          <p class="eyebrow">YOUR CHESS JOURNEY · 100% OFFLINE</p>
+          <h1>One PC.<br><em>Your own KHELO.</em></h1>
+          <p class="lead">Create a local username and password on this computer. Sign in whenever you want and get straight to chess training — no email, API key, cloud account or internet connection.</p>
           <div class="auth-points">
-            <div><i>✉</i><span><b>Email + password</b><small>Use your KHELO account details.</small></span></div>
-            <div><i>♟</i><span><b>Your own player profile</b><small>Keep your chess progress separate.</small></span></div>
-            <div><i>🔒</i><span><b>No OTP codes</b><small>KHELO does not ask for a six-digit email code.</small></span></div>
+            <div><i>♙</i><span><b>Offline username + password</b><small>Your account is created on this PC.</small></span></div>
+            <div><i>♟</i><span><b>Separate player profiles</b><small>Each local account keeps its own progress.</small></span></div>
+            <div><i>🔒</i><span><b>No cloud · no API · no OTP</b><small>Your password is stored as a salted hash.</small></span></div>
           </div>
         </section>
         <section class="auth-card">
           <div class="auth-card-mark">♞</div>
           <p class="auth-overline">WELCOME TO KHELO</p>
           <h2 id="authTitle">Sign in to continue</h2>
-          <p class="auth-subtitle" id="authSubtitle">Enter your KHELO email address and password.</p>
-          <form id="emailLoginForm">
-            <label class="field-label" for="authEmail">Email address</label>
-            <input id="authEmail" class="name-input" type="email" maxlength="254" autocomplete="username" placeholder="you@example.com" required>
+          <p class="auth-subtitle" id="authSubtitle">Enter your local KHELO username and password.</p>
+          <form id="localLoginForm">
+            <label class="field-label" for="authUsername">KHELO username</label>
+            <input id="authUsername" class="name-input" type="text" minlength="3" maxlength="20" pattern="[A-Za-z0-9_-]{3,20}" autocomplete="username" placeholder="Choose a username" required>
             <label class="field-label auth-password-label" for="authPassword">KHELO password</label>
             <input id="authPassword" class="name-input" type="password" minlength="8" maxlength="128" autocomplete="current-password" placeholder="At least 8 characters" required>
             <div class="auth-actions">
@@ -48,9 +48,9 @@
               <button class="subtle-button wide" id="createAccountBtn" name="authAction" value="signup" type="submit">Create account</button>
             </div>
           </form>
-          <p class="auth-message" id="authMessage" role="status" aria-live="polite">Use your KHELO account password, not your Gmail password.</p>
-          <p class="auth-config-note" id="authConfigNote">Email and password login needs the project owner to configure Supabase once. See SUPABASE_SETUP.md in the repository.</p>
-          <p class="privacy-note">Your password is handled by Supabase Auth. Never share your password with anyone.</p>
+          <p class="auth-message" id="authMessage" role="status" aria-live="polite">Your account is stored only on this computer. No internet connection is needed.</p>
+          <p class="auth-config-note" id="authConfigNote" hidden>Offline account storage is enabled.</p>
+          <p class="privacy-note">Your password is protected with a salted scrypt hash and is never sent to a server. Keep it private.</p>
         </section>
       </div>
     </section>
