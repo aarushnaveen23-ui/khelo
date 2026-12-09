@@ -13,7 +13,8 @@
     "test": "node --test",
     "check:syntax": "node --check electron/main.cjs && node --check electron/preload.cjs && node --check electron/local-accounts.cjs && node --check vite.config.js && node --check src/main.js && node --check src/chess-ai.js && node --check src/brain/evaluation.js && node --check src/brain/move-order.js && node --check src/brain/opening-book.js && node --check src/brain/search.js && node --check src/brain/engine.js && node --check tests/chess-ai.test.mjs && node --check tests/local-accounts.test.cjs",
     "verify": "npm run check:syntax && npm test && npm run build",
-    "brain:info": "node --input-type=module -e \"import('./src/brain/engine.js').then(m => console.log(m.getBrainInfo()))\""
+    "brain:info": "node --input-type=module -e \"import('./src/brain/engine.js').then(m => console.log(m.getBrainInfo()))\"",
+    "test:brain": "node --test tests/chess-ai.test.mjs"
   },
   "dependencies": {
     "chess.js": "1.4.0"
