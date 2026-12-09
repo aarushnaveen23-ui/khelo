@@ -40,7 +40,7 @@
           <p class="auth-subtitle" id="authSubtitle">Enter your local KHELO username and password.</p>
           <form id="localLoginForm">
             <label class="field-label" for="authUsername">KHELO username</label>
-            <input id="authUsername" class="name-input" type="text" minlength="3" maxlength="20" pattern="[A-Za-z0-9_-]{3,20}" autocomplete="username" placeholder="Choose a username" required>
+            <input id="authUsername" class="name-input" type="text" minlength="3" maxlength="20" pattern="[A-Za-z0-9][A-Za-z0-9_-]{2,19}" autocomplete="username" placeholder="Choose a username" required>
             <label class="field-label auth-password-label" for="authPassword">KHELO password</label>
             <input id="authPassword" class="name-input" type="password" minlength="8" maxlength="128" autocomplete="current-password" placeholder="At least 8 characters" required>
             <div class="auth-actions">
